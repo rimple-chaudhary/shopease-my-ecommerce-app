@@ -4,7 +4,7 @@ const REMOTE_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "https://api.escuela
 
 export async function GET() {
 	try {
-		const res = await fetch(`${REMOTE_BASE}/categories`, {
+		const res = await fetch(`${REMOTE_BASE}/categories?limit=5`, {
 			method: "GET",
 			headers: { "Content-Type": "application/json" },
 		});
