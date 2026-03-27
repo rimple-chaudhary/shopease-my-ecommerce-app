@@ -5,11 +5,10 @@ import Link from "next/link";
 import { useSelector } from "react-redux";
 
 export default function Header() {
-	const cartItems = useSelector((state: RootState) => Object.values(state.cart.items));
-	const wishlistItems = useSelector((state: RootState) => state.wishlist.items);
-
-	const cartCount = cartItems.reduce((total, item) => total + item.quantity, 0);
-	const wishlistCount = wishlistItems.length;
+	const cartCount = useSelector((state: RootState) =>
+		Object.values(state.cart.items).reduce((total, item) => total + item.quantity, 0)
+	);
+	const wishlistCount = useSelector((state: RootState) => state.wishlist.items.length);
 
 	return (
 		<header className="bg-white sticky top-0 z-50 border-b border-gray-200/60 shadow-sm">
