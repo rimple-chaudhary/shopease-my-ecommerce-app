@@ -1,13 +1,18 @@
-# E-Commerce Store
+# ShopEase
 
-A simple e-commerce web application built with Next.js, featuring product browsing, cart management, wishlist, and checkout functionality.
+A demo storefront built with the Next.js App Router, TypeScript and Redux Toolkit: browse and filter products, manage a cart and wishlist, and walk through checkout.
+
+**Live demo:** <https://shopease-my-ecommerce-app.vercel.app>
+
+> Checkout is a front-end demo. It takes no payment and sends no data anywhere.
 
 ## Tech Stack
 
-- **Framework:** Next.js 16.2.1 (App Router)
+- **Framework:** Next.js 16 (App Router), React 19
 - **Language:** TypeScript
 - **State Management:** Redux Toolkit (RTK Query for server state, Redux slices for client state)
 - **Styling:** Tailwind CSS v4
+- **Testing:** Vitest
 - **Notifications:** React Toastify
 - **API:** [Platzi Fake Store API](https://api.escuelajs.co/api/v1)
 
@@ -16,9 +21,8 @@ A simple e-commerce web application built with Next.js, featuring product browsi
 ### Product Listing
 - Fetches products from a public REST API
 - Displays product image, name, price, and description
-- Filter products by category
-- Pagination support
-- Loading skeletons and error handling
+- Filter products by category, with pagination in every view
+- Loading skeletons, error states and a placeholder for missing or broken images
 
 ### Product Details
 - Detailed product view with image gallery
@@ -47,7 +51,7 @@ A simple e-commerce web application built with Next.js, featuring product browsi
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 22.12+
 - npm
 
 ### Installation
@@ -55,6 +59,19 @@ A simple e-commerce web application built with Next.js, featuring product browsi
 ```bash
 npm install
 ```
+
+### Environment
+
+The shop runs without any configuration. To override the defaults, copy the example file:
+
+```bash
+cp .env.example .env.local
+```
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `CATALOGUE_API_BASE_URL` | No | Product catalogue API. Defaults to the Platzi Fake Store API. |
+| `BOB_API_BASE_URL` | No | Backend for the events area at `/bob`. Without it, those pages report that the service is not configured. |
 
 ### Development
 
@@ -71,11 +88,15 @@ npm run build
 npm start
 ```
 
-### Linting
+### Checks
 
 ```bash
 npm run lint
+npm run typecheck
+npm test
 ```
+
+The tests cover the cart and wishlist state, saving and restoring it, the API routes and image URL handling. GitHub Actions runs all of the checks and a production build on every pull request.
 
 ## Project Structure
 
@@ -83,46 +104,48 @@ npm run lint
 src/
 ├── app/
 │   ├── api/
-│   │   ├── categories/       # Category API proxy routes
-│   │   └── products/         # Product API proxy routes
-│   ├── shop/
-│   │   ├── cart/             # Shopping cart page
-│   │   ├── checkout/         # Checkout page with form
-│   │   ├── product/[id]/     # Product detail page
-│   │   └── wishlist/         # Wishlist page
+│   │   ├── products/         # Product list and detail
+│   │   ├── categories/       # Category list
+│   │   └── bob/              # Login and events (needs BOB_API_BASE_URL)
+│   ├── shop/                 # Listing, product detail, cart, checkout, wishlist
+│   ├── bob/                  # Sign-in and filterable events list
 │   ├── layout.tsx            # Root layout with Header, Footer, Providers
-│   ├── page.tsx              # Redirects to /shop
-│   ├── providers.tsx         # Redux Provider + localStorage hydration
-│   ├── error.tsx             # Global error boundary
-│   └── globals.css           # Tailwind imports and global styles
+│   ├── providers.tsx         # Redux Provider, starts persistence
+│   └── error.tsx             # Error boundary
 ├── components/
-│   ├── layout/
-│   │   ├── Header.tsx        # Navigation with cart/wishlist badges
-│   │   └── Footer.tsx        # Site footer
-│   └── products/
-│       ├── ProductCard.tsx   # Product card with cart/wishlist actions
-│       └── CategoryFilter.tsx # Category filter buttons
-├── features/
-│   ├── cart/cartSlice.ts     # Cart state with localStorage persistence
-│   └── wishlist/wishlistSlice.ts # Wishlist state with localStorage persistence
-├── services/
-│   └── productApi.ts         # RTK Query API for products and categories
-└── store/
-    └── store.ts              # Redux store configuration
+│   ├── layout/               # Header with cart/wishlist badges, Footer
+│   └── products/             # ProductCard, ProductImage, CategoryFilter
+├── config/images.ts          # Hosts the image optimizer may fetch from
+├── features/                 # cart and wishlist slices
+├── lib/                      # API helpers, image URLs, localStorage
+├── services/productApi.ts    # RTK Query endpoints
+├── store/                    # Store factory and persistence
+└── proxy.ts                  # Redirects signed-out visitors away from /bob
 ```
+
+## Architecture
+
+```
+Browser ── RTK Query ──▶ /api/* route handlers ──▶ catalogue API
+   │
+   └── Redux slices (cart, wishlist) ◀──▶ localStorage
+```
+
+- **Server state** (products, categories) is fetched and cached by RTK Query. The browser only talks to this app's own API routes, which validate the query, cap the page size and turn upstream failures into consistent `404` and `502` responses.
+- **Client state** (cart, wishlist) lives in pure Redux slices. `store/persistence.ts` loads it from `localStorage`, checks its shape, and saves it when it changes. A `hydrated` flag stops pages flashing an empty cart before the saved one has loaded.
+- **Images** in the catalogue are submitted by anyone using the public API, so only known hosts go through the Next.js image optimizer. Others load directly in the browser.
+- **The events area** at `/bob` keeps its session token in an `httpOnly` cookie, out of reach of page scripts.
 
 ## API
 
-All API calls are proxied through Next.js API routes to the Platzi Fake Store API (`https://api.escuelajs.co/api/v1`).
-
 | Endpoint | Description |
 |---|---|
-| `GET /api/products?limit=N&offset=N` | List products with pagination |
-| `GET /api/products/:id` | Get product by ID |
-| `GET /api/categories` | List all categories |
-| `GET /api/categories/:id` | Get category by ID |
+| `GET /api/products?limit=N&offset=N&categoryId=N` | List products. `limit` defaults to 12, maximum 50. |
+| `GET /api/products/:id` | Get a product by ID |
+| `GET /api/categories` | List categories |
+| `POST /api/bob/login` | Sign in to the events area |
+| `GET /api/bob/events` | List events, passing filters through |
 
-## State Management
+## Author
 
-- **Server state** is managed by RTK Query (`productApi`) with automatic caching and tag-based invalidation.
-- **Client state** (cart, wishlist) is managed by Redux slices and persisted to `localStorage`. State is hydrated from storage at app startup via `StoreInitializer` in `providers.tsx`.
+Rimple Chaudhary · [GitHub](https://github.com/rimple-chaudhary) · [Portfolio](https://www.rimple-chaudhary.dev)
