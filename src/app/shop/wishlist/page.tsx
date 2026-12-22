@@ -1,27 +1,22 @@
 "use client";
 
+import { ProductImage } from "@/components/products/ProductImage";
 import { addToCart } from "@/features/cart/cartSlice";
-import { loadWishlistFromStorage, removeFromWishlist } from "@/features/wishlist/wishlistSlice";
-import { useGetProductsQuery } from "@/services/productApi";
+import { removeFromWishlist } from "@/features/wishlist/wishlistSlice";
+import { useGetProductsByIdsQuery } from "@/services/productApi";
 import { RootState } from "@/store/store";
-import Image from "next/image";
 import Link from "next/link";
-import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
 
 export default function WishlistPage() {
-	const wishlistItems = useSelector((state: RootState) => state.wishlist.items);
+	const { items: wishlistItems, hydrated } = useSelector((state: RootState) => state.wishlist);
 	const dispatch = useDispatch();
-	const { data: products, isLoading } = useGetProductsQuery({ limit: 200 });
-
-	useEffect(() => {
-		dispatch(loadWishlistFromStorage());
-	}, [dispatch]);
+	const { data: products, isLoading, error } = useGetProductsByIdsQuery(wishlistItems, { skip: wishlistItems.length === 0 });
 
 	const wishlistProducts = products?.filter((product) => wishlistItems.includes(product.id)) || [];
 
-	if (isLoading) {
+	if (!hydrated || isLoading) {
 		return (
 			<div className="min-h-screen py-10">
 				<div className="max-w-6xl mx-auto px-4">
@@ -37,6 +32,17 @@ export default function WishlistPage() {
 							</div>
 						))}
 					</div>
+				</div>
+			</div>
+		);
+	}
+
+	if (error) {
+		return (
+			<div className="min-h-[60vh] flex items-center justify-center px-4 text-center">
+				<div>
+					<h1 className="text-xl font-semibold text-gray-900 mb-2">Unable to load your wishlist</h1>
+					<p className="text-gray-500 text-sm">Your saved items are safe. Please try refreshing the page.</p>
 				</div>
 			</div>
 		);
@@ -72,7 +78,7 @@ export default function WishlistPage() {
 					{wishlistProducts.map((product) => (
 						<div key={product.id} className="group bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
 							<div className="relative h-52 bg-gray-100 overflow-hidden">
-								<Image src={product.images[0]} alt={product.title} fill className="object-cover group-hover:scale-105 transition-transform duration-500" sizes="(max-width: 768px) 100vw, 33vw" />
+								<ProductImage src={product.images?.[0]} alt={product.title} className="group-hover:scale-105 transition-transform duration-500" sizes="(max-width: 768px) 100vw, 33vw" />
 							</div>
 							<div className="p-5">
 								<Link href={`/shop/product/${product.id}`}>
@@ -94,6 +100,7 @@ export default function WishlistPage() {
 											dispatch(removeFromWishlist(product.id));
 											toast.info("Removed from wishlist");
 										}}
+										aria-label={`Remove ${product.title} from wishlist`}
 										className="w-11 h-11 flex items-center justify-center border border-gray-200 rounded-xl text-red-500 hover:bg-red-50 hover:border-red-200 transition-colors"
 									>
 										<svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">

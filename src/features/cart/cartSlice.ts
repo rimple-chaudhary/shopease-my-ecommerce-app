@@ -1,20 +1,5 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
-const loadCart = () => {
-	try {
-		const cart = localStorage.getItem("cart");
-		return cart ? JSON.parse(cart) : {};
-	} catch {
-		return {};
-	}
-};
-
-const saveCart = (items: Record<number, CartItem>) => {
-	try {
-		localStorage.setItem("cart", JSON.stringify(items));
-	} catch {}
-};
-
 export interface CartItem {
 	id: number;
 	title: string;
@@ -23,12 +8,17 @@ export interface CartItem {
 	quantity: number;
 }
 
+export type CartItems = Record<number, CartItem>;
+
 interface CartState {
-	items: Record<number, CartItem>;
+	items: CartItems;
+	/** False until the saved cart has been read from localStorage, so pages don't flash "empty". */
+	hydrated: boolean;
 }
 
 const initialState: CartState = {
 	items: {},
+	hydrated: false,
 };
 
 const cartSlice = createSlice({
@@ -42,32 +32,33 @@ const cartSlice = createSlice({
 			} else {
 				state.items[id] = { id, title, price, images, quantity };
 			}
-			saveCart(state.items);
 		},
 		removeFromCart: (state, action: PayloadAction<number>) => {
 			delete state.items[action.payload];
-			saveCart(state.items);
 		},
 		updateQuantity: (state, action: PayloadAction<{ id: number; quantity: number }>) => {
 			const { id, quantity } = action.payload;
-			if (state.items[id]) {
-				if (quantity <= 0) {
-					delete state.items[id];
-				} else {
-					state.items[id].quantity = quantity;
-				}
-				saveCart(state.items);
+			if (!state.items[id]) return;
+			if (quantity <= 0) {
+				delete state.items[id];
+			} else {
+				state.items[id].quantity = quantity;
 			}
 		},
 		clearCart: (state) => {
 			state.items = {};
-			saveCart(state.items);
 		},
-		loadCartFromStorage: (state) => {
-			state.items = loadCart();
+		hydrateCart: (state, action: PayloadAction<CartItems>) => {
+			state.items = action.payload;
+			state.hydrated = true;
 		},
+	},
+	selectors: {
+		selectCartCount: (state) => Object.values(state.items).reduce((total, item) => total + item.quantity, 0),
+		selectCartSubtotal: (state) => Object.values(state.items).reduce((sum, item) => sum + item.price * item.quantity, 0),
 	},
 });
 
-export const { addToCart, removeFromCart, updateQuantity, clearCart, loadCartFromStorage } = cartSlice.actions;
+export const { addToCart, removeFromCart, updateQuantity, clearCart, hydrateCart } = cartSlice.actions;
+export const { selectCartCount, selectCartSubtotal } = cartSlice.selectors;
 export default cartSlice.reducer;
