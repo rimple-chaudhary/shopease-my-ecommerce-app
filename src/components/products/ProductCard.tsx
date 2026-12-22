@@ -2,9 +2,9 @@
 
 import { addToCart, removeFromCart, updateQuantity } from "@/features/cart/cartSlice";
 import { addToWishlist, removeFromWishlist } from "@/features/wishlist/wishlistSlice";
+import { ProductImage } from "./ProductImage";
 import { Product } from "@/services/productApi";
 import { RootState } from "@/store/store";
-import Image from "next/image";
 import Link from "next/link";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
@@ -14,7 +14,6 @@ interface ProductCardProps {
 }
 
 export const ProductCard = ({ product }: ProductCardProps) => {
-	const image = product.images?.[0] || "/placeholder.png";
 	const dispatch = useDispatch();
 	const cartItem = useSelector((state: RootState) => state.cart.items[product.id]);
 	const isInWishlist = useSelector((state: RootState) => state.wishlist.items.includes(product.id));
@@ -38,9 +37,11 @@ export const ProductCard = ({ product }: ProductCardProps) => {
 	return (
 		<div className="group bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
 			<div className="relative h-52 w-full bg-gray-100 overflow-hidden">
-				<Image src={image} alt={product.title} fill className="object-cover group-hover:scale-105 transition-transform duration-500" sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw" />
+				<ProductImage src={product.images?.[0]} alt={product.title} className="group-hover:scale-105 transition-transform duration-500" sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw" />
 				<button
 					onClick={handleWishlistToggle}
+					aria-label={isInWishlist ? "Remove from wishlist" : "Add to wishlist"}
+					aria-pressed={isInWishlist}
 					className={`absolute top-3 right-3 w-9 h-9 rounded-full flex items-center justify-center transition-all shadow-sm ${
 						isInWishlist ? "bg-red-500 text-white" : "bg-white/90 text-gray-400 hover:text-red-500"
 					}`}
@@ -73,6 +74,7 @@ export const ProductCard = ({ product }: ProductCardProps) => {
 										dispatch(updateQuantity({ id: product.id, quantity: quantity - 1 }));
 									}
 								}}
+								aria-label="Decrease quantity"
 								className="w-8 h-8 flex items-center justify-center text-indigo-600 hover:bg-indigo-100 rounded-full transition-colors text-sm font-medium"
 							>
 								-
@@ -80,6 +82,7 @@ export const ProductCard = ({ product }: ProductCardProps) => {
 							<span className="w-8 text-center text-sm font-semibold text-indigo-700">{quantity}</span>
 							<button
 								onClick={() => dispatch(updateQuantity({ id: product.id, quantity: quantity + 1 }))}
+								aria-label="Increase quantity"
 								className="w-8 h-8 flex items-center justify-center text-indigo-600 hover:bg-indigo-100 rounded-full transition-colors text-sm font-medium"
 							>
 								+

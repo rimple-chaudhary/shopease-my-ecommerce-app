@@ -1,29 +1,23 @@
 "use client";
 
-import { clearCart, loadCartFromStorage } from "@/features/cart/cartSlice";
+import { ProductImage } from "@/components/products/ProductImage";
+import { clearCart, selectCartSubtotal } from "@/features/cart/cartSlice";
 import { RootState } from "@/store/store";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
 
 export default function CheckoutPage() {
-	const cartItems = useSelector((state: RootState) => state.cart.items);
+	const { items: cartItems, hydrated } = useSelector((state: RootState) => state.cart);
+	const subtotal = useSelector(selectCartSubtotal);
 	const dispatch = useDispatch();
 	const router = useRouter();
 	const [form, setForm] = useState({ name: "", email: "", address: "" });
-	const [loaded, setLoaded] = useState(false);
 	const [ordered, setOrdered] = useState(false);
 
-	useEffect(() => {
-		dispatch(loadCartFromStorage());
-		setLoaded(true);
-	}, [dispatch]);
-
 	const items = Object.values(cartItems);
-	const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
 	const handleSubmit = (e: React.FormEvent) => {
 		e.preventDefault();
@@ -32,7 +26,7 @@ export default function CheckoutPage() {
 		toast.success("Order placed successfully!");
 	};
 
-	if (!loaded) {
+	if (!hydrated) {
 		return (
 			<div className="min-h-screen py-10">
 				<div className="max-w-5xl mx-auto px-4">
@@ -145,7 +139,7 @@ export default function CheckoutPage() {
 								{items.map((item) => (
 									<div key={item.id} className="flex items-center gap-3 py-3">
 										<div className="relative w-12 h-12 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0">
-											<Image src={item.images[0]} alt={item.title} fill className="object-cover" sizes="48px" />
+											<ProductImage src={item.images[0]} alt={item.title} sizes="48px" />
 										</div>
 										<div className="flex-1 min-w-0">
 											<p className="text-sm font-medium text-gray-900 truncate">{item.title}</p>

@@ -2,15 +2,22 @@
 
 import { CategoryFilter } from "@/components/products/CategoryFilter";
 import { ProductCard } from "@/components/products/ProductCard";
-import { useGetCategoriesQuery, useGetProductsByCategoryQuery, useGetProductsQuery } from "@/services/productApi";
+import { useGetCategoriesQuery, useGetProductsQuery } from "@/services/productApi";
 import { useState } from "react";
+
+const PAGE_SIZE = 12;
 
 export default function ShopPage() {
 	const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
-	const [limit] = useState(12);
 	const [offset, setOffset] = useState(0);
 
-	const { data: products = [], isLoading: productsLoading, error: productsError } = selectedCategoryId ? useGetProductsByCategoryQuery(selectedCategoryId) : useGetProductsQuery({ limit, offset });
+	// isFetching, not isLoading: it is also true when the category or page changes, so
+	// the previous results are never shown under the new filter.
+	const {
+		data: products = [],
+		isFetching: productsLoading,
+		error: productsError,
+	} = useGetProductsQuery({ limit: PAGE_SIZE, offset, categoryId: selectedCategoryId ?? undefined });
 
 	const { data: categories = [], isLoading: categoriesLoading, error: categoriesError } = useGetCategoriesQuery();
 
@@ -71,7 +78,7 @@ export default function ShopPage() {
 					</div>
 				) : products.length === 0 ? (
 					<div className="text-center py-16">
-						<p className="text-gray-500">No products found in this category.</p>
+						<p className="text-gray-500">{offset > 0 ? "No more products." : "No products found in this category."}</p>
 					</div>
 				) : (
 					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
@@ -81,18 +88,18 @@ export default function ShopPage() {
 					</div>
 				)}
 
-				{!productsLoading && products.length > 0 && !selectedCategoryId && (
+				{!productsLoading && !productsError && (products.length > 0 || offset > 0) && (
 					<div className="mt-10 flex justify-center gap-3">
 						<button
-							onClick={() => setOffset(Math.max(0, offset - limit))}
+							onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
 							disabled={offset === 0}
 							className="px-5 py-2.5 bg-white border border-gray-200 text-gray-700 rounded-full text-sm font-medium disabled:opacity-40 hover:bg-gray-50 transition-colors"
 						>
 							Previous
 						</button>
 						<button
-							onClick={() => setOffset(offset + limit)}
-							disabled={products.length < limit}
+							onClick={() => setOffset(offset + PAGE_SIZE)}
+							disabled={products.length < PAGE_SIZE}
 							className="px-5 py-2.5 bg-indigo-600 text-white rounded-full text-sm font-medium disabled:opacity-40 hover:bg-indigo-700 transition-colors"
 						>
 							Next

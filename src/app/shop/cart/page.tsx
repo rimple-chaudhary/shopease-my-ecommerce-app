@@ -1,29 +1,22 @@
 "use client";
 
-import { clearCart, loadCartFromStorage, removeFromCart, updateQuantity } from "@/features/cart/cartSlice";
+import { ProductImage } from "@/components/products/ProductImage";
+import { clearCart, removeFromCart, selectCartSubtotal, updateQuantity } from "@/features/cart/cartSlice";
 import { RootState } from "@/store/store";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
 
 export default function CartPage() {
-	const cartItems = useSelector((state: RootState) => state.cart.items);
+	const { items: cartItems, hydrated } = useSelector((state: RootState) => state.cart);
+	const subtotal = useSelector(selectCartSubtotal);
 	const dispatch = useDispatch();
 	const router = useRouter();
-	const [loaded, setLoaded] = useState(false);
-
-	useEffect(() => {
-		dispatch(loadCartFromStorage());
-		setLoaded(true);
-	}, [dispatch]);
 
 	const items = Object.values(cartItems);
-	const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
-	if (!loaded) {
+	if (!hydrated) {
 		return (
 			<div className="min-h-screen py-10">
 				<div className="max-w-5xl mx-auto px-4">
@@ -66,7 +59,7 @@ export default function CartPage() {
 						{items.map((item) => (
 							<div key={item.id} className="bg-white rounded-xl p-4 shadow-sm flex items-center gap-4">
 								<div className="relative w-20 h-20 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0">
-									<Image src={item.images[0]} alt={item.title} fill className="object-cover" sizes="80px" />
+									<ProductImage src={item.images[0]} alt={item.title} sizes="80px" />
 								</div>
 								<div className="flex-1 min-w-0">
 									<h3 className="font-semibold text-gray-900 text-sm truncate">{item.title}</h3>
@@ -81,6 +74,7 @@ export default function CartPage() {
 													dispatch(updateQuantity({ id: item.id, quantity: item.quantity - 1 }));
 												}
 											}}
+											aria-label={`Decrease quantity of ${item.title}`}
 											className="w-8 h-8 flex items-center justify-center text-indigo-600 hover:bg-indigo-100 rounded-full transition-colors"
 										>
 											-
@@ -88,6 +82,7 @@ export default function CartPage() {
 										<span className="w-8 text-center text-sm font-semibold text-indigo-700">{item.quantity}</span>
 										<button
 											onClick={() => dispatch(updateQuantity({ id: item.id, quantity: item.quantity + 1 }))}
+											aria-label={`Increase quantity of ${item.title}`}
 											className="w-8 h-8 flex items-center justify-center text-indigo-600 hover:bg-indigo-100 rounded-full transition-colors"
 										>
 											+

@@ -3,7 +3,6 @@ import Header from "@/components/layout/Header";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ToastContainer } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
 import "./globals.css";
 import { Providers } from "./providers";
 
@@ -18,8 +17,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-	title: "E-Commerce Store",
-	description: "Simple e-commerce web application",
+	title: "ShopEase",
+	description: "Browse products, save favourites and check out. A demo storefront built with Next.js and Redux Toolkit.",
 };
 
 export default function RootLayout({

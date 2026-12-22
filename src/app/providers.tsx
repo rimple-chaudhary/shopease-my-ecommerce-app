@@ -1,29 +1,15 @@
 "use client";
 
-import { loadCartFromStorage } from "@/features/cart/cartSlice";
-import { loadWishlistFromStorage } from "@/features/wishlist/wishlistSlice";
-import { store } from "@/store/store";
-import { ReactNode, useEffect } from "react";
-import { Provider, useDispatch } from "react-redux";
+import { startPersistence } from "@/store/persistence";
+import { makeStore } from "@/store/store";
+import { ReactNode, useEffect, useState } from "react";
+import { Provider } from "react-redux";
 
-function StoreInitializer() {
-  const dispatch = useDispatch();
-  useEffect(() => {
-    dispatch(loadCartFromStorage());
-    dispatch(loadWishlistFromStorage());
-  }, [dispatch]);
-  return null;
-}
+export function Providers({ children }: { children: ReactNode }) {
+	// One store per app instance, so server renders never share state between requests.
+	const [store] = useState(makeStore);
 
-interface ProvidersProps {
-  children: ReactNode;
-}
+	useEffect(() => startPersistence(store), [store]);
 
-export function Providers({ children }: ProvidersProps) {
-  return (
-    <Provider store={store}>
-      <StoreInitializer />
-      {children}
-    </Provider>
-  );
+	return <Provider store={store}>{children}</Provider>;
 }

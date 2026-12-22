@@ -1,10 +1,10 @@
 "use client";
 
+import { ProductImage } from "@/components/products/ProductImage";
 import { addToCart } from "@/features/cart/cartSlice";
 import { addToWishlist, removeFromWishlist } from "@/features/wishlist/wishlistSlice";
 import { useGetProductByIdQuery } from "@/services/productApi";
 import { RootState } from "@/store/store";
-import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
@@ -73,8 +73,6 @@ export default function ProductDetailPage() {
 		);
 	}
 
-	const mainImage = product.images?.[0] || "/placeholder.png";
-
 	return (
 		<div className="min-h-screen py-10">
 			<div className="max-w-5xl mx-auto px-4">
@@ -88,13 +86,13 @@ export default function ProductDetailPage() {
 				<div className="grid grid-cols-1 md:grid-cols-2 gap-10">
 					<div className="space-y-3">
 						<div className="relative h-[450px] w-full bg-white rounded-2xl overflow-hidden shadow-sm">
-							<Image src={mainImage} alt={product.title} fill className="object-cover" priority />
+							<ProductImage src={product.images?.[0]} alt={product.title} sizes="(max-width: 768px) 100vw, 480px" priority />
 						</div>
 						{product.images && product.images.length > 1 && (
 							<div className="flex gap-3">
 								{product.images.slice(0, 4).map((img, idx) => (
 									<div key={idx} className="relative h-20 w-20 bg-white rounded-xl overflow-hidden shadow-sm">
-										<Image src={img} alt={`Product ${idx + 1}`} fill className="object-cover" />
+										<ProductImage src={img} alt={`${product.title}, view ${idx + 1}`} sizes="80px" />
 									</div>
 								))}
 							</div>
@@ -115,11 +113,11 @@ export default function ProductDetailPage() {
 								<div className="flex items-center gap-3 mb-1">
 									<span className="text-sm text-gray-600 font-medium">Quantity</span>
 									<div className="flex items-center bg-gray-50 rounded-full">
-										<button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="w-10 h-10 flex items-center justify-center text-gray-600 hover:text-gray-900 rounded-full hover:bg-gray-200 transition-colors">
+										<button onClick={() => setQuantity(Math.max(1, quantity - 1))} aria-label="Decrease quantity" className="w-10 h-10 flex items-center justify-center text-gray-600 hover:text-gray-900 rounded-full hover:bg-gray-200 transition-colors">
 											-
 										</button>
 										<span className="w-10 text-center text-sm font-semibold text-gray-900">{quantity}</span>
-										<button onClick={() => setQuantity(quantity + 1)} className="w-10 h-10 flex items-center justify-center text-gray-600 hover:text-gray-900 rounded-full hover:bg-gray-200 transition-colors">
+										<button onClick={() => setQuantity(quantity + 1)} aria-label="Increase quantity" className="w-10 h-10 flex items-center justify-center text-gray-600 hover:text-gray-900 rounded-full hover:bg-gray-200 transition-colors">
 											+
 										</button>
 									</div>
@@ -159,7 +157,7 @@ export default function ProductDetailPage() {
 								<svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
 									<path strokeLinecap="round" strokeLinejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 00-10.026 0 1.106 1.106 0 00-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12" />
 								</svg>
-								Free shipping over $50
+								Free shipping
 							</div>
 							<div className="flex items-center gap-2 text-xs text-gray-500">
 								<svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
