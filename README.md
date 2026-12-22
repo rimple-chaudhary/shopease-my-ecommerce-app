@@ -4,6 +4,8 @@ A demo storefront built with the Next.js App Router, TypeScript and Redux Toolki
 
 **Live demo:** <https://shopease-my-ecommerce-app.vercel.app>
 
+![Product listing, showing the built-in sample catalogue](docs/shop.png)
+
 > Checkout is a front-end demo. It takes no payment and sends no data anywhere.
 
 ## Tech Stack
@@ -22,6 +24,7 @@ A demo storefront built with the Next.js App Router, TypeScript and Redux Toolki
 - Fetches products from a public REST API
 - Displays product image, name, price, and description
 - Filter products by category, with pagination in every view
+- Keeps working from a built-in sample catalogue when the public API is down
 - Loading skeletons, error states and a placeholder for missing or broken images
 
 ### Product Details
@@ -115,6 +118,7 @@ src/
 ├── components/
 │   ├── layout/               # Header with cart/wishlist badges, Footer
 │   └── products/             # ProductCard, ProductImage, CategoryFilter
+├── data/sampleCatalogue.ts   # Shown when the catalogue API is down
 ├── config/images.ts          # Hosts the image optimizer may fetch from
 ├── features/                 # cart and wishlist slices
 ├── lib/                      # API helpers, image URLs, localStorage
@@ -131,7 +135,8 @@ Browser ── RTK Query ──▶ /api/* route handlers ──▶ catalogue API
    └── Redux slices (cart, wishlist) ◀──▶ localStorage
 ```
 
-- **Server state** (products, categories) is fetched and cached by RTK Query. The browser only talks to this app's own API routes, which validate the query, cap the page size and turn upstream failures into consistent `404` and `502` responses.
+- **Server state** (products, categories) is fetched and cached by RTK Query. The browser only talks to this app's own API routes, which validate the query, cap the page size and answer `404` for anything unknown.
+- **Outages** do not take the demo down. The catalogue is a free public API, so when it fails or times out the routes serve a small built-in catalogue (`data/sampleCatalogue.ts`) and set `X-Catalogue-Source: sample`.
 - **Client state** (cart, wishlist) lives in pure Redux slices. `store/persistence.ts` loads it from `localStorage`, checks its shape, and saves it when it changes. A `hydrated` flag stops pages flashing an empty cart before the saved one has loaded.
 - **Images** in the catalogue are submitted by anyone using the public API, so only known hosts go through the Next.js image optimizer. Others load directly in the browser.
 - **The events area** at `/bob` keeps its session token in an `httpOnly` cookie, out of reach of page scripts.
@@ -145,6 +150,10 @@ Browser ── RTK Query ──▶ /api/* route handlers ──▶ catalogue API
 | `GET /api/categories` | List categories |
 | `POST /api/bob/login` | Sign in to the events area |
 | `GET /api/bob/events` | List events, passing filters through |
+
+## Credits
+
+Product data: [Platzi Fake Store API](https://fakeapi.platzi.com). Sample catalogue illustrations: [Lucide](https://lucide.dev) (ISC licence).
 
 ## Author
 
