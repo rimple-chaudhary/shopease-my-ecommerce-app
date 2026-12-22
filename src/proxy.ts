@@ -1,8 +1,9 @@
+import { BOB_TOKEN_COOKIE } from "@/lib/bobApi";
 import { NextRequest, NextResponse } from "next/server";
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
 	const { pathname } = request.nextUrl;
-	const token = request.cookies.get("bob_token")?.value;
+	const token = request.cookies.get(BOB_TOKEN_COOKIE)?.value;
 
 	// Allow login page
 	if (pathname === "/bob/login") {

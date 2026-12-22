@@ -15,18 +15,11 @@ export default function BobLoginPage() {
 		setLoading(true);
 		setError(null);
 
-		// TODO: Remove this static check — only for demo/testing purposes
-		if (email === "test@gmail.com" && password === "password") {
-			setError("Upgrade Your Account");
-			setLoading(false);
-			return;
-		}
-
 		try {
 			const res = await fetch("/api/bob/login", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ type: "password", email, password }),
+				body: JSON.stringify({ email, password }),
 			});
 
 			const data = await res.json();
@@ -39,8 +32,6 @@ export default function BobLoginPage() {
 			const role: string = (data.role ?? "").toLowerCase();
 
 			if (role === "public member") {
-				localStorage.setItem("bob_token", data.token);
-				document.cookie = `bob_token=${data.token}; path=/`;
 				router.push("/bob/events");
 			} else if (role === "member") {
 				setError("Upgrade Your Account");

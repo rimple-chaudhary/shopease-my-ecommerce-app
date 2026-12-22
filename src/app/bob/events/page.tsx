@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 interface Event {
 	id: number;
@@ -78,34 +78,44 @@ export default function BobEventsPage() {
 	const [applied, setApplied] = useState<Filters>(defaultFilters);
 	const [filtersExpanded, setFiltersExpanded] = useState(false);
 
-	const fetchEvents = useCallback(async (f: Filters) => {
+	useEffect(() => {
+		// Ignore a slow response that arrives after the filters have changed again.
+		let cancelled = false;
+
+		async function loadEvents() {
+			try {
+				const res = await fetch(`/api/bob/events?${buildQueryString(applied)}`);
+				const data = await res.json();
+				if (cancelled) return;
+				if (data.status === "success") {
+					setEvents(data.data?.data ?? []);
+				} else {
+					setError(data.message || "Failed to fetch events.");
+				}
+			} catch {
+				if (!cancelled) setError("Network error. Please check your connection.");
+			} finally {
+				if (!cancelled) setLoading(false);
+			}
+		}
+
+		loadEvents();
+		return () => {
+			cancelled = true;
+		};
+	}, [applied]);
+
+	const applyFilters = (next: Filters) => {
 		setLoading(true);
 		setError(null);
-		try {
-			const qs = buildQueryString(f);
-			const res = await fetch(`/api/bob/events?${qs}`);
-			const data = await res.json();
-			if (data.status === "success") {
-				setEvents(data.data?.data ?? []);
-			} else {
-				setError(data.message || "Failed to fetch events.");
-			}
-		} catch {
-			setError("Network error. Please check your connection.");
-		} finally {
-			setLoading(false);
-		}
-	}, []);
+		setApplied({ ...next });
+	};
 
-	useEffect(() => {
-		fetchEvents(applied);
-	}, [applied, fetchEvents]);
-
-	const handleApply = () => setApplied({ ...filters });
+	const handleApply = () => applyFilters(filters);
 
 	const handleReset = () => {
 		setFilters(defaultFilters);
-		setApplied(defaultFilters);
+		applyFilters(defaultFilters);
 	};
 
 	const set = (key: keyof Filters, value: string | boolean) =>
