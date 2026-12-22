@@ -1,3 +1,5 @@
+import { sampleProducts } from "@/data/sampleCatalogue";
+import type { Product } from "@/services/productApi";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as login } from "./bob/login/route";
@@ -13,6 +15,8 @@ beforeEach(() => {
 	vi.stubGlobal("fetch", upstream);
 });
 afterEach(() => vi.unstubAllEnvs());
+
+beforeEach(() => void vi.spyOn(console, "error").mockImplementation(() => {}));
 
 describe("GET /api/products", () => {
 	it("forwards paging and category", async () => {
@@ -30,11 +34,17 @@ describe("GET /api/products", () => {
 		expect(upstream).not.toHaveBeenCalled();
 	});
 
-	it("answers 502 when upstream is down or fails", async () => {
+	it("serves the sample catalogue when upstream is down or fails", async () => {
 		upstream.mockRejectedValueOnce(new Error("offline"));
-		expect((await products("")).status).toBe(502);
+		const offline = await products("?limit=12&offset=12");
+		expect(offline.headers.get("x-catalogue-source")).toBe("sample");
+		expect(await offline.json()).toEqual(sampleProducts.slice(12));
+
 		upstream.mockResolvedValueOnce(new Response("<html>", { status: 503 }));
-		expect((await products("")).status).toBe(502);
+		const { id } = sampleProducts[0].category;
+		const failing: Product[] = await (await products(`?categoryId=${id}`)).json();
+		expect(failing).toHaveLength(4);
+		expect(failing.every(({ category }) => category.id === id)).toBe(true);
 	});
 });
 
@@ -42,6 +52,13 @@ describe("GET /api/products/:id", () => {
 	it("maps upstream's 400 for an unknown id to 404", async () => {
 		upstream.mockResolvedValueOnce(Response.json({ name: "EntityNotFoundError" }, { status: 400 }));
 		expect((await product("999")).status).toBe(404);
+	});
+
+	it("falls back to a sample product, or 404, when upstream is down", async () => {
+		upstream.mockRejectedValue(new Error("offline"));
+		const [sample] = sampleProducts;
+		expect(await (await product(String(sample.id))).json()).toEqual(sample);
+		expect((await product("1")).status).toBe(404);
 	});
 
 	it("rejects ids that are not numbers", async () => {

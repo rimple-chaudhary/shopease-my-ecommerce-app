@@ -6,6 +6,11 @@ describe("resolveImageUrl", () => {
 		expect(resolveImageUrl('["https://i.imgur.com/a.jpeg"]')).toBe("https://i.imgur.com/a.jpeg");
 	});
 
+	it("accepts the sample catalogue's own images but no other local path", () => {
+		expect(resolveImageUrl("/samples/shirt.svg")).toBe("/samples/shirt.svg");
+		expect(resolveImageUrl("/samples/../api/products")).toBe(PLACEHOLDER_IMAGE);
+	});
+
 	it.each([undefined, null, "", "[]", "not a url", "javascript:alert(1)"])("falls back to the placeholder for %s", (raw) => {
 		expect(resolveImageUrl(raw)).toBe(PLACEHOLDER_IMAGE);
 	});
