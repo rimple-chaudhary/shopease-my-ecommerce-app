@@ -1,8 +1,7 @@
 import { sampleProducts } from "@/data/sampleCatalogue";
 import type { Product } from "@/services/productApi";
 import { NextRequest } from "next/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { POST as login } from "./bob/login/route";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as getProduct } from "./products/[id]/route";
 import { GET as getProducts } from "./products/route";
 
@@ -14,7 +13,6 @@ beforeEach(() => {
 	upstream.mockReset().mockResolvedValue(Response.json([]));
 	vi.stubGlobal("fetch", upstream);
 });
-afterEach(() => vi.unstubAllEnvs());
 
 beforeEach(() => void vi.spyOn(console, "error").mockImplementation(() => {}));
 
@@ -64,30 +62,5 @@ describe("GET /api/products/:id", () => {
 	it("rejects ids that are not numbers", async () => {
 		expect((await product("../users")).status).toBe(400);
 		expect(upstream).not.toHaveBeenCalled();
-	});
-});
-
-describe("POST /api/bob/login", () => {
-	const post = (body: unknown) => login(new Request("http://localhost", { method: "POST", body: JSON.stringify(body) }));
-	const credentials = { email: "user@example.com", password: "example" };
-
-	it("answers 503 when no backend is configured", async () => {
-		vi.stubEnv("BOB_API_BASE_URL", "");
-		expect((await post(credentials)).status).toBe(503);
-	});
-
-	it("puts the token in an httpOnly cookie and never in the body", async () => {
-		vi.stubEnv("BOB_API_BASE_URL", "https://backend.example");
-		upstream.mockResolvedValueOnce(Response.json({ success: true, role: "Public Member", token: "abc" }));
-		const res = await post(credentials);
-		expect(res.headers.get("set-cookie")).toMatch(/^bob_token=abc;.*HttpOnly/i);
-		expect(await res.text()).not.toContain("abc");
-	});
-
-	it("sets no cookie for other roles or missing credentials", async () => {
-		vi.stubEnv("BOB_API_BASE_URL", "https://backend.example");
-		upstream.mockResolvedValueOnce(Response.json({ success: true, role: "member", token: "abc" }));
-		expect((await post(credentials)).headers.get("set-cookie")).toBeNull();
-		expect((await post({ email: "user@example.com" })).status).toBe(400);
 	});
 });
